@@ -3,17 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>FOX RIVER: FILE OF REDEMPTION — v2.0</title>
+  <title>FOX RIVER: FILE OF REDEMPTION — Cinematic Edition</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#070a10" />
+  <meta name="theme-color" content="#05070c" />
   <style>
     :root {
-      --bg: #070a10;
-      --panel: rgba(13, 18, 28, 0.86);
-      --panel-strong: rgba(10, 14, 22, 0.96);
-      --border: rgba(255, 255, 255, 0.11);
-      --text: #eef3f9;
-      --muted: #9aa7bc;
+      --bg: #05070c;
+      --panel: rgba(8, 12, 20, 0.84);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f3f6fb;
+      --muted: #a6b2c6;
       --amber: #f59e0b;
       --red: #ef4444;
       --green: #10b981;
@@ -25,146 +24,157 @@
       overflow: hidden; background: var(--bg); color: var(--text);
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
     }
-    #gameCanvas {
-      position: fixed; inset: 0; width: 100%; height: 100%;
-      z-index: 1; display: block;
+
+    /* Cinematic Viewport & Ken Burns Camera */
+    #stage {
+      position: fixed; inset: 0; overflow: hidden; background: #05070c;
     }
-    #hudLayer {
+    #sceneBg {
+      position: absolute; inset: -4%; width: 108%; height: 108%;
+      background-size: cover; background-position: center;
+      filter: brightness(0.76) contrast(1.08);
+      transition: background-image 0.9s ease, filter 0.6s ease;
+      animation: kenBurns 18s ease-in-out infinite alternate;
+    }
+    @keyframes kenBurns {
+      0% { transform: scale(1.0) translate(0%, 0%); }
+      100% { transform: scale(1.07) translate(-1.5%, -1%); }
+    }
+    #sceneBg.blueprint {
+      filter: brightness(0.55) contrast(1.2) saturate(0.2) hue-rotate(175deg);
+    }
+    #moodTint {
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at 50% 42%, transparent 25%, rgba(0,0,0,0.72) 100%);
+      transition: background 0.8s ease;
+    }
+    #blueprintGrid {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0;
+      background-image:
+        linear-gradient(rgba(56,189,248,0.18) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56,189,248,0.18) 1px, transparent 1px);
+      background-size: 38px 38px;
+      transition: opacity 0.35s ease;
+    }
+    #blueprintGrid.on { opacity: 1; }
+    #rainCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 3;
+    }
+
+    /* Letterbox Bars */
+    .bar-top, .bar-bottom {
+      position: fixed; left: 0; right: 0; z-index: 6;
+      background: #000; pointer-events: none;
+      height: clamp(22px, 5vh, 48px);
+    }
+    .bar-top { top: 0; }
+    .bar-bottom { bottom: 0; }
+
+    /* Minimal Cinematic HUD */
+    #hud {
       position: fixed; inset: 0; z-index: 10;
-      pointer-events: none; display: flex; flex-direction: column;
-      justify-content: space-between; padding: 12px; gap: 10px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: clamp(28px, 6vh, 56px) 16px clamp(28px, 6vh, 54px);
+      pointer-events: none;
     }
     .interactive { pointer-events: auto; }
-    .top-row {
-      display: flex; justify-content: space-between; align-items: flex-start;
+    .hud-top {
+      display: flex; justify-content: space-between; align-items: center;
       gap: 10px; flex-wrap: wrap;
     }
-    .panel {
+    .chip {
       background: var(--panel); border: 1px solid var(--border);
-      backdrop-filter: blur(10px); border-radius: 14px; padding: 10px 12px;
+      backdrop-filter: blur(10px); border-radius: 12px; padding: 7px 12px;
+      font-size: 12px; display: inline-flex; align-items: center; gap: 8px;
     }
-    .heat-box { display: grid; gap: 6px; min-width: 135px; }
-    .stars { color: var(--amber); font-size: 16px; letter-spacing: 2px; direction: ltr; text-align: left; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 6px; width: fit-content;
-      padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
-      background: rgba(16,185,129,0.16); color: #6ee7b7;
-    }
-    .bars-box { display: grid; gap: 7px; min-width: 210px; flex: 1; max-width: 340px; }
-    .bar-line { display: grid; gap: 3px; font-size: 12px; }
-    .bar-head { display: flex; justify-content: space-between; color: var(--muted); }
-    .bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
-    .bar > i { display: block; height: 100%; transition: width 0.25s ease; }
+    .stars { color: var(--amber); letter-spacing: 1px; direction: ltr; }
     .toolbar { display: flex; gap: 6px; flex-wrap: wrap; }
     button.btn {
-      background: var(--panel-strong); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      backdrop-filter: blur(8px); border-radius: 10px; padding: 7px 11px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
     }
-    button.btn:hover { border-color: rgba(245,158,11,0.55); }
-    button.btn.active { background: var(--amber); color: #090c12; border-color: var(--amber); }
-    button.btn.danger { background: rgba(239,68,68,0.22); border-color: rgba(239,68,68,0.5); color: #fecaca; }
+    button.btn:hover { border-color: var(--amber); }
+    button.btn.active { background: var(--amber); color: #080b10; border-color: var(--amber); }
 
-    .objective-strip {
-      align-self: center; max-width: 720px; width: 100%;
-      background: var(--panel-strong); border: 1px solid rgba(245,158,11,0.35);
-      border-radius: 12px; padding: 8px 14px; font-size: 13px;
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    /* Center Interactive Choices (L2 / R2 Cinematic Style) */
+    .choice-arena {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 14px; width: 100%; max-width: 1120px; align-self: center;
+      flex-wrap: wrap;
     }
-    .objective-strip strong { color: var(--amber); }
+    .cin-choice {
+      flex: 1; min-width: 220px; max-width: 390px;
+      background: linear-gradient(90deg, rgba(8,12,20,0.9), rgba(8,12,20,0.45));
+      border: 1px solid rgba(255,255,255,0.22);
+      border-right: 3px solid var(--amber);
+      border-radius: 12px; padding: 12px 14px; cursor: pointer;
+      color: var(--text); text-align: right; transition: transform 0.2s, border-color 0.2s;
+      display: grid; gap: 4px;
+    }
+    .cin-choice:hover { transform: scale(1.02); border-color: var(--amber); }
+    .cin-tag { font-size: 11px; font-weight: 800; color: var(--amber); letter-spacing: 1px; direction: ltr; text-align: left; }
+    .cin-en { font-size: 14px; font-weight: 700; direction: ltr; text-align: left; color: #fff; }
+    .cin-ar { font-size: 12px; color: var(--muted); }
 
-    .bottom-row {
-      display: flex; justify-content: space-between; align-items: flex-end;
-      gap: 12px;
+    /* Bottom Subtitle Box */
+    .subtitle-box {
+      align-self: center; width: 100%; max-width: 860px;
+      background: linear-gradient(180deg, rgba(5,8,14,0.25), rgba(5,8,14,0.92));
+      border-bottom: 2px solid rgba(245,158,11,0.65);
+      border-radius: 12px; padding: 12px 16px; display: grid; gap: 5px;
+      text-align: center;
     }
-    .minimap-wrap {
-      background: var(--panel-strong); border: 1px solid var(--border);
-      border-radius: 14px; padding: 6px; display: grid; gap: 4px;
-    }
-    #minimapCanvas { width: 128px; height: 128px; border-radius: 10px; background: #070b12; display: block; }
-    .minimap-caption { font-size: 10px; color: var(--muted); text-align: center; }
+    .sub-speaker { font-size: 12px; font-weight: 800; color: var(--amber); letter-spacing: 0.6px; }
+    .sub-en { font-size: clamp(15px, 2.2vw, 19px); direction: ltr; line-height: 1.45; color: #ffffff; text-shadow: 0 2px 8px #000; }
+    .sub-ar { font-size: 13px; color: #cbd5e1; line-height: 1.5; }
 
-    .touch-controls { display: flex; gap: 14px; align-items: flex-end; }
-    .dpad {
-      display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); gap: 4px;
-    }
-    .pad-btn {
-      background: var(--panel-strong); border: 1px solid var(--border); border-radius: 12px;
-      color: var(--text); font-size: 16px; font-weight: 800; cursor: pointer;
-    }
-    .pad-btn:active { background: var(--amber); color: #090c12; }
-    .pad-empty { visibility: hidden; }
-    .action-cluster { display: flex; flex-direction: column; gap: 8px; }
-    .sprint-btn {
-      width: 78px; height: 78px; border-radius: 50%;
-      background: radial-gradient(circle at top, rgba(245,158,11,0.35), rgba(13,18,28,0.95));
-      border: 2px solid rgba(245,158,11,0.65); color: #fff; font-weight: 800; font-size: 12px; cursor: pointer;
-    }
-
-    /* Modals / Overlays */
+    /* Modals */
     .overlay {
       position: fixed; inset: 0; z-index: 30;
-      background: rgba(5, 8, 14, 0.82); backdrop-filter: blur(8px);
+      background: rgba(4, 6, 12, 0.86); backdrop-filter: blur(8px);
       display: none; align-items: center; justify-content: center; padding: 16px;
     }
     .overlay.open { display: flex; }
     .modal {
-      width: 100%; max-width: 740px; max-height: 86vh; overflow: auto;
-      background: #0e1420; border: 1px solid var(--border); border-radius: 18px;
-      padding: 20px; display: grid; gap: 14px;
+      width: 100%; max-width: 720px; max-height: 84vh; overflow: auto;
+      background: #0d1320; border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; display: grid; gap: 12px;
     }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .modal h2, .modal h3 { margin: 0; }
-    .dialogue-card {
-      background: #090d16; border-right: 4px solid var(--amber);
-      border-radius: 12px; padding: 14px; display: grid; gap: 8px;
-    }
-    .speaker { color: var(--amber); font-weight: 800; font-size: 14px; }
-    .quote-en { direction: ltr; text-align: left; font-size: 17px; line-height: 1.5; color: #f8fafc; }
-    .choices { display: grid; gap: 8px; }
-    .choice-btn {
-      text-align: right; background: #141c2c; border: 1px solid var(--border);
-      color: var(--text); border-radius: 12px; padding: 11px 14px; cursor: pointer;
-      display: grid; gap: 3px;
-    }
-    .choice-btn:hover { border-color: var(--amber); background: #1b263c; }
-    .choice-en { direction: ltr; text-align: left; color: #cbd5e1; font-size: 13px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-    .stat-card { background: #0a0f18; border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 13px; display: grid; gap: 6px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+    .card { background: #080c15; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
     pre.json-box {
-      direction: ltr; text-align: left; background: #06090f; border: 1px solid var(--border);
+      direction: ltr; text-align: left; background: #05080f; border: 1px solid var(--border);
       border-radius: 12px; padding: 12px; font-size: 12px; overflow: auto; margin: 0; color: #93c5fd;
     }
-    #errorBanner {
-      position: fixed; bottom: 6px; left: 6px; z-index: 99;
-      background: rgba(185,28,28,0.92); color: #fff; padding: 6px 10px;
-      border-radius: 8px; font-size: 12px; display: none;
+    @media (max-width: 640px) {
+      .choice-arena { flex-direction: column; align-items: stretch; }
+      .cin-choice { max-width: none; }
     }
   </style>
 </head>
 <body>
-  <canvas id="gameCanvas"></canvas>
+  <div id="stage">
+    <div id="sceneBg"></div>
+    <div id="moodTint"></div>
+    <div id="blueprintGrid"></div>
+    <canvas id="rainCanvas"></canvas>
+  </div>
 
-  <div id="hudLayer">
-    <div class="top-row">
-      <div class="panel heat-box interactive">
-        <div id="heatStars" class="stars">★☆☆☆☆</div>
-        <div id="statePill" class="pill">STEALTH · آمن</div>
-        <div id="chapterLabel" style="font-size:11px; color:var(--muted);">Prologue · الفصل 0</div>
-      </div>
+  <div class="bar-top"></div>
+  <div class="bar-bottom"></div>
 
-      <div class="panel bars-box interactive">
-        <div class="bar-line">
-          <div class="bar-head"><span>الصحة / الصحة الذهنية</span><span id="healthVal">100%</span></div>
-          <div class="bar"><i id="healthBar" style="width:100%; background:var(--green);"></i></div>
-        </div>
-        <div class="bar-line">
-          <div class="bar-head"><span>الشك اللحظي (Suspicion)</span><span id="suspicionVal">12%</span></div>
-          <div class="bar"><i id="suspicionBar" style="width:12%; background:var(--amber);"></i></div>
-        </div>
+  <div id="hud">
+    <div class="hud-top">
+      <div class="chip interactive">
+        <span class="stars" id="heatStars">★☆☆☆☆</span>
+        <span id="chapterBadge">Prologue · M0.3</span>
+        <span id="suspBadge" style="color:var(--amber);">الشك: 12%</span>
       </div>
 
       <div class="toolbar interactive">
-        <button class="btn" id="btnDialogue">💬 حوار / قرار</button>
         <button class="btn" id="btnBlueprint">📐 ذاكرة (B)</button>
         <button class="btn" id="btnJournal">🗂️ التحقيق</button>
         <button class="btn" id="btnSaves">💾 الحفظ (v2.0)</button>
@@ -172,658 +182,291 @@
       </div>
     </div>
 
-    <div class="objective-strip interactive">
-      <div><strong id="missionCode">M0.1</strong> · <span id="objectiveText">افحص الملفات وتفاعل مع الهدف القريب (E أو اضغط تقدم)</span></div>
-      <button class="btn" id="btnNextBeat">تقدم للمشهد ▶</button>
-    </div>
+    <div class="choice-arena interactive" id="choiceArena"></div>
 
-    <div class="bottom-row">
-      <div class="minimap-wrap interactive">
-        <canvas id="minimapCanvas" width="128" height="128"></canvas>
-        <div class="minimap-caption" id="checkpointLabel">CP_00_INTAKE_LOCKED</div>
-      </div>
-
-      <div class="touch-controls interactive">
-        <div class="dpad">
-          <div class="pad-empty"></div>
-          <button class="pad-btn" data-key="up">▲</button>
-          <div class="pad-empty"></div>
-          <button class="pad-btn" data-key="left">◀</button>
-          <button class="pad-btn" id="btnInteract" style="font-size:11px; color:var(--amber);">E</button>
-          <button class="pad-btn" data-key="right">▶</button>
-          <div class="pad-empty"></div>
-          <button class="pad-btn" data-key="down">▼</button>
-          <div class="pad-empty"></div>
-        </div>
-        <div class="action-cluster">
-          <button class="sprint-btn" id="btnSprint">ركض / نيترو</button>
-        </div>
-      </div>
+    <div class="subtitle-box interactive">
+      <div class="sub-speaker" id="subSpeaker">Michael Scofield</div>
+      <div class="sub-en" id="subEn"></div>
+      <div class="sub-ar" id="subAr"></div>
     </div>
   </div>
 
-  <!-- Dialogue & Choices Modal -->
-  <div class="overlay" id="dialogueModal">
-    <div class="modal">
-      <div class="modal-head">
-        <h2 id="dlgTitle">مواجهة حوارية</h2>
-        <button class="btn" data-close="dialogueModal">إغلاق ✕</button>
-      </div>
-      <div class="dialogue-card">
-        <div class="speaker" id="dlgSpeaker">Michael Scofield</div>
-        <div class="quote-en" id="dlgQuote"></div>
-        <div style="font-size:13px; color:var(--muted);" id="dlgContext"></div>
-      </div>
-      <div class="choices" id="dlgChoices"></div>
-    </div>
-  </div>
-
-  <!-- Investigation & Relations Modal -->
+  <!-- Journal Modal -->
   <div class="overlay" id="journalModal">
     <div class="modal">
       <div class="modal-head">
-        <h2>دفتر التحقيق، السمعة، والعلاقات</h2>
+        <h3 style="margin:0;">دفتر التحقيق، السمعة، والعلاقات</h3>
         <button class="btn" data-close="journalModal">إغلاق ✕</button>
       </div>
       <div class="grid-2" id="relationsGrid"></div>
-      <div class="stat-card">
-        <strong>الأدلة والمهام الجانبية</strong>
-        <div id="cluesList" style="color:var(--muted);"></div>
-      </div>
+      <div class="card" id="cluesBox" style="color:var(--muted);"></div>
     </div>
   </div>
 
-  <!-- Save / Checkpoints / Replay Modal -->
+  <!-- Saves Modal -->
   <div class="overlay" id="savesModal">
     <div class="modal">
       <div class="modal-head">
-        <h2>نظام الحفظ، نقاط التفتيش، وإعادة الفصول (v2.0)</h2>
+        <h3 style="margin:0;">نظام الحفظ ونقاط التفتيش (JSON v2.0)</h3>
         <button class="btn" data-close="savesModal">إغلاق ✕</button>
       </div>
       <div class="toolbar">
-        <button class="btn active" data-slot="1">حفظ خانة 1</button>
+        <button class="btn" data-slot="1">حفظ خانة 1</button>
         <button class="btn" data-slot="2">حفظ خانة 2</button>
         <button class="btn" data-slot="3">حفظ خانة 3</button>
-        <button class="btn" id="btnLoadAuto">استرجاع Checkpoint</button>
-        <button class="btn danger" id="btnResetGame">إعادة ضبط كاملة</button>
+        <button class="btn" id="btnReset">إعادة القصة من الصفر</button>
       </div>
-      <div class="toolbar" id="chapterReplayBar"></div>
-      <pre class="json-box" id="saveJsonPreview"></pre>
+      <div class="toolbar" id="chapterJump"></div>
+      <pre class="json-box" id="jsonPreview"></pre>
     </div>
   </div>
-
-  <!-- Caught / Checkpoint Failure Modal -->
-  <div class="overlay" id="failModal">
-    <div class="modal" style="max-width:520px; border-color:rgba(239,68,68,0.6);">
-      <h2 style="color:#fca5a5;">COMPROMISED — تم رصدك</h2>
-      <p id="failReason" style="margin:0; color:var(--muted); line-height:1.7;"></p>
-      <div class="toolbar">
-        <button class="btn active" id="btnReloadCP">إعادة من آخر Checkpoint</button>
-        <button class="btn" id="btnLowerHeat">تهدئة الموقف (مراجعة السبب)</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="errorBanner"></div>
 
   <script>
     (() => {
-      const errorBanner = document.getElementById("errorBanner");
-      window.addEventListener("error", (e) => {
-        errorBanner.style.display = "block";
-        errorBanner.textContent = "Error: " + e.message;
-      });
-
-      const CHAPTERS = [
+      // Scenes linked to local images in /scenes/ with rich dark fallbacks
+      const SCENES = [
         {
-          id: 0, code: "M0.3", name: "Prologue · الفصل 0", light: "#1d4ed8", rain: 0.9,
-          checkpoint: "CP_00_INTAKE_LOCKED",
-          objective: "أتمم قرار البنك والانتقال إلى الاستقبال (أو اقترب من النقطة الذهبية)",
-          speaker: "Teller & Michael",
-          quote: "Hands where I can see them! Alarm's already live! — Good. Tell dispatch the vault stays shut until intake logs my name.",
-          context: "عملية البنك المحسوبة قبل الدخول إلى Fox River.",
+          id: 0, code: "M0.3", title: "Prologue · الجذور والصفقة",
+          img: "scenes/scene-0.jpg", fallback: "linear-gradient(135deg,#091224,#1e3a8a 60%,#05070c)",
+          tint: "rgba(29,78,216,0.22)", rain: 0.9, checkpoint: "CP_00_INTAKE_LOCKED",
+          speaker: "MICHAEL (VO) & TELLER",
+          en: "They built the case on paper before the verdict was even read. Tell dispatch the vault stays shut until intake logs my name.",
+          ar: "بنوا القضية على الورق قبل النطق بالحكم. أبلغ العمليات بأن الخزنة ستبقى مغلقة حتى يُسجَّل اسمي في الاستقبال.",
           choices: [
-            { label: "تسليم منضبط (يرفع الثقة والهدوء)", en: "Keep your hands visible. No shots, no panic.", dSusp: -6, dHeat: 0, trust: { lincoln: 2 }, rep: { guards: 5 }, clue: "CLUE_BANK_LOG" },
-            { label: "مناورة سريعة (يرفع الشك قليلاً)", en: "Log my name first, then open the ledger.", dSusp: 14, dHeat: 1, rep: { guards: -5 }, clue: "CLUE_VAULT_TIMING" }
+            { tag: "L2 · DISCIPLINED", en: "Keep your hands visible. No shots, no panic.", ar: "تسليم منضبط يقلل الشك ويرفع السمعة.", dSusp: -6, dHeat: 0, trust: { lincoln: 4 }, rep: { guards: 5 }, clue: "CLUE_BANK_LOG" },
+            { tag: "R2 · CALCULATED", en: "Log my name first, then open the ledger.", ar: "مناورة سريعة ترفع الشك قليلاً وتكشف دليلاً.", dSusp: 12, dHeat: 1, rep: { guards: -5 }, clue: "CLUE_VAULT_TIMING" }
           ]
         },
         {
-          id: 1, code: "M1.3", name: "Chapter 1 · الفصل 1", light: "#0f766e", rain: 0.45,
-          checkpoint: "CP_01_LIGHTS_OUT",
-          objective: "احفظ إيقاع الزنزانة وتحدث مع زميل الزنزانة",
-          speaker: "Cellmate & Michael",
-          quote: "Quiet nights here cost extra. What are you really in for? — A mistake that takes four years to fix.",
-          context: "أول ليلة في السجن وبداية الملاحظة.",
+          id: 1, code: "M1.1", title: "Chapter 1 · الزنزانة الأولى",
+          img: "scenes/scene-1.jpg", fallback: "linear-gradient(135deg,#071923,#0f766e 55%,#05070c)",
+          tint: "rgba(15,118,110,0.22)", rain: 0.35, checkpoint: "CP_01_LIGHTS_OUT",
+          speaker: "OFFICER & MICHAEL",
+          en: "Strip down, bag the civilian clothes, step on the line. You're a schedule now. — Then I'll memorize every second of it.",
+          ar: "أنت الآن مجرد جدول زمني. — إذن سأحفظ كل ثانية فيه.",
           choices: [
-            { label: "رد غامض وهادئ", en: "A mistake that takes four years to fix.", dSusp: -4, dHeat: 0, trust: { lincoln: 1 }, rep: { syndicate: 4 }, clue: "CLUE_FIRST_DOUBT" },
-            { label: "تحذير حازم", en: "Ask less. Watch the guards.", dSusp: 8, dHeat: 0, rep: { syndicate: -4 } }
+            { tag: "L2 · OBSERVE", en: "Quiet nights here cost extra. A mistake takes four years.", ar: "هدوء ومراقبة صامتة للدورات.", dSusp: -5, dHeat: 0, rep: { syndicate: 4 }, clue: "CLUE_FIRST_DOUBT" },
+            { tag: "R2 · STAND FIRM", en: "Ask less. Watch the guards.", ar: "حزم يرفع الحذر حولك داخل الجناح.", dSusp: 10, dHeat: 0, rep: { syndicate: -4 } }
           ]
         },
         {
-          id: 2, code: "M2.3", name: "Chapter 2 · الفصل 2", light: "#334155", rain: 0.3,
-          checkpoint: "CP_02_ROLL_CALL",
-          objective: "أدِر صفقة المغسلة وتحالف T-Bag بحذر",
-          speaker: "T-Bag & Michael",
-          quote: "Cut me into the exit route, or I start coughing to the yard. — Keep your mouth shut and you might still see daylight.",
-          context: "اقتصاد الظل: المعلومات والولاء.",
+          id: 2, code: "M2.3", title: "Chapter 2 · اقتصاد الظل",
+          img: "scenes/scene-2.jpg", fallback: "linear-gradient(135deg,#111827,#334155 60%,#05070c)",
+          tint: "rgba(51,65,85,0.28)", rain: 0.25, checkpoint: "CP_02_ROLL_CALL",
+          speaker: "T-BAG & MICHAEL",
+          en: "Cut me into the exit route, or I start coughing to the yard. — Keep your mouth shut and you might still see daylight.",
+          ar: "أشركني في طريق الخروج أو سأتكلم في الساحة. — ابقِ فمك مغلقاً وقد ترى ضوء النهار.",
           choices: [
-            { label: "ثقة جزئية (موازنة المخاطر)", en: "Partial intel only. Cross me and you're done.", dSusp: 10, dHeat: 0, trust: { tbag: 8 }, rep: { syndicate: 8 }, quest: "SQ_01_HIDDEN_NOTE" },
-            { label: "رفض قاطع", en: "You're not in this plan.", dSusp: 18, dHeat: 1, trust: { tbag: -15 }, rep: { syndicate: -10 } }
+            { tag: "L2 · PARTIAL TRUST", en: "Partial intel only. Cross me and you're done.", ar: "ثقة جزئية تفتح مهمة جانبية.", dSusp: 8, dHeat: 0, trust: { tbag: 10 }, rep: { syndicate: 8 }, quest: "SQ_01_HIDDEN_NOTE" },
+            { tag: "R2 · SHUT OUT", en: "You're not in this plan.", ar: "رفض قاطع يرفع توتر التحالف.", dSusp: 18, dHeat: 1, trust: { tbag: -15 }, rep: { syndicate: -10 } }
           ]
         },
         {
-          id: 3, code: "M3.3", name: "Chapter 3 · الفصل 3", light: "#b45309", rain: 0.25,
-          checkpoint: "CP_03_CONDUIT_SEALED",
-          objective: "تجاوز تفتيش Bellick في الزنزانة واكسب نافذة العيادة",
-          speaker: "Bellick & Michael",
-          quote: "Floor's shining a little too bright. What's under the lip?",
-          context: "إضاءة كهرمانية في العيادة ومواجهة مباشرة.",
+          id: 3, code: "M3.3", title: "Chapter 3 · العيادة والتفتيش",
+          img: "scenes/scene-3.jpg", fallback: "linear-gradient(135deg,#1f1407,#b45309 55%,#05070c)",
+          tint: "rgba(180,83,9,0.24)", rain: 0.2, checkpoint: "CP_03_CONDUIT_SEALED",
+          speaker: "BELLICK & SARA",
+          en: "Floor's shining a little too bright. What's under the lip?",
+          ar: "الأرضية تلمع أكثر من اللازم.. ماذا تخفي تحت الحافة؟",
           choices: [
-            { label: "Calm (هادئ)", en: "Rain off the sill. Want me to dry it before someone slips?", dSusp: -10, dHeat: 0, trust: { sara: 6, bellick: 4 }, rep: { medical: 6 }, quest: "SQ_02_MEDICAL_TRADE" },
-            { label: "Deflect (مراوغ)", en: "Ask the last guy who had this bunk. Wall was already cracked.", dSusp: 6, dHeat: 0, trust: { bellick: -4 } },
-            { label: "Firm (حازم)", en: "If I had contraband, I wouldn't be standing this still.", dSusp: 16, dHeat: 1, trust: { bellick: -10 }, rep: { guards: -8 } }
+            { tag: "L2 · CALM", en: "Rain off the sill. Want me to dry it before someone slips?", ar: "رد هادئ يعزز ثقة سارة ويخفض الشك.", dSusp: -10, dHeat: 0, trust: { sara: 8, bellick: 5 }, rep: { medical: 8 }, quest: "SQ_02_MEDICAL_TRADE" },
+            { tag: "R2 · DEFLECT", en: "Ask the last guy who had this bunk. Wall was already cracked.", ar: "مراوغة حذرة تحمي السر لكن تترك شكاً.", dSusp: 7, dHeat: 0, trust: { bellick: -4 } }
           ]
         },
         {
-          id: 4, code: "M4.2", name: "Chapter 4 · الفصل 4", light: "#991b1b", rain: 0.7,
-          checkpoint: "CP_04_SECTOR_BREACH",
-          objective: "واجه الطوارئ وحافظ على Lincoln وسط الممرات",
-          speaker: "Lincoln & Michael",
-          quote: "Door's jamming—move! — Stay in cover. I'm routing the lock now.",
-          context: "إضاءة طوارئ حمراء متقطعة.",
+          id: 4, code: "M4.2", title: "Chapter 4 · الشرارة والانقطاع",
+          img: "scenes/scene-4.jpg", fallback: "linear-gradient(135deg,#2a0808,#991b1b 55%,#05070c)",
+          tint: "rgba(185,28,28,0.28)", rain: 0.75, checkpoint: "CP_04_SECTOR_BREACH",
+          speaker: "LINCOLN & MICHAEL",
+          en: "Door's jamming—move! — Stay in cover. I'm routing the lock now.",
+          ar: "الباب عالق—تحرك! — ابقَ في الساتر، سأفتح القفل الآن.",
           choices: [
-            { label: "تغطية الأخ أولاً", en: "Hold position. I'll clear the lock.", dSusp: 8, dHeat: 1, trust: { lincoln: 10 }, rep: { guards: -6 } },
-            { label: "اندفاع مزدوج", en: "On three—we breach together.", dSusp: 22, dHeat: 2, trust: { lincoln: 5 }, rep: { guards: -14 } }
+            { tag: "L2 · PROTECT BROTHER", en: "Hold position. I'll clear the lock.", ar: "تغطية لينكولن أولاً ورفع الثقة.", dSusp: 8, dHeat: 1, trust: { lincoln: 12 }, rep: { guards: -6 } },
+            { tag: "R2 · BREACH TOGETHER", en: "On three—we breach together.", ar: "اندفاع مزدوج عالي المخاطر.", dSusp: 20, dHeat: 2, trust: { lincoln: 6 }, rep: { guards: -12 } }
           ]
         },
         {
-          id: 5, code: "M5.3", name: "Chapter 5 · الفصل 5", light: "#0ea5e9", rain: 1.0,
-          checkpoint: "CP_05_OUTSIDE_WALLS",
-          objective: "اعبر المحيط الخارجي وابدأ المطاردة الكبرى",
-          speaker: "Dispatch & Michael",
-          quote: "All units, perimeter breached—expand search radius to tri-county. — We're out of the cage. Now the real chase starts.",
-          context: "نهاية الهروب وتمهيد الموسم الثاني + Epilogue.",
+          id: 5, code: "M5.3", title: "Chapter 5 · ليلة الهروب والخلاص",
+          img: "scenes/scene-5.jpg", fallback: "linear-gradient(135deg,#04131d,#0ea5e9 55%,#05070c)",
+          tint: "rgba(14,165,233,0.22)", rain: 1.0, checkpoint: "CP_05_OUTSIDE_WALLS",
+          speaker: "DISPATCH (RADIO) & MICHAEL",
+          en: "All units, perimeter breached—expand search radius to tri-county. — We're out of the cage. Now the real chase starts.",
+          ar: "خرجنا من القفص.. الآن تبدأ المطاردة الحقيقية. الخلاص ليس مجرد هروب، بل تحمل مسؤولية الاختيارات.",
           choices: [
-            { label: "عبور صامت نحو المخبأ", en: "Cut the lights and disappear into the rain.", dSusp: -18, dHeat: -1, clue: "EPILOGUE_REDEMPTION" },
-            { label: "مطاردة عالية السرعة", en: "Draw them west—keep Lincoln clear.", dSusp: 15, dHeat: 2, clue: "EPILOGUE_CHASE" }
+            { tag: "L2 · SILENT EXIT", en: "Cut the lights and disappear into the rain.", ar: "نهاية الخلاص الصامت (إعادة من البداية متاحة).", dSusp: -15, dHeat: -1, clue: "EPILOGUE_REDEMPTION", replay: true },
+            { tag: "R2 · DRAW PURSUIT", en: "Draw them west—keep Lincoln clear.", ar: "نهاية المطاردة الكبرى (تمهيد الموسم الثاني).", dSusp: 12, dHeat: 2, clue: "EPILOGUE_CHASE", replay: true }
           ]
         }
       ];
 
-      const defaultSave = () => ({
+      const defaultState = () => ({
         save_version: "2.0",
         checkpoint_id: "CP_00_INTAKE_LOCKED",
         chapter: 0,
-        mission: "The Decision",
-        player_state: { health: 100, suspicion: 12, heat_stars: 1, x: 260, y: 320, angle: 0 },
+        player_state: { health: 100, suspicion: 12, heat_stars: 1 },
         reputation: { guards: -15, syndicate: 10, medical: 25 },
         trust: { lincoln: 80, sara: 45, bellick: 20, tbag: 15, abruzzi: 35 },
-        investigation: { clues_found: [], clues_total: 6, main_case_progress: 15 },
+        investigation: { clues_found: [], clues_total: 6 },
         decisions: {},
         side_missions_completed: []
       });
 
-      let state = loadAutoSave() || defaultSave();
-      let blueprintMode = false;
-      let audioEnabled = false;
-      let audioCtx = null;
+      let state = JSON.parse(localStorage.getItem("fox_river_cin_v2") || "null") || defaultState();
+      let blueprint = false;
+      let audioOn = false;
+      let actx = null;
 
-      const keys = { up: false, down: false, left: false, right: false, sprint: false };
-      const walls = [
-        { x: 110, y: 110, w: 580, h: 24 },
-        { x: 110, y: 110, w: 24, h: 390 },
-        { x: 666, y: 110, w: 24, h: 390 },
-        { x: 110, y: 476, w: 580, h: 24 },
-        { x: 250, y: 210, w: 180, h: 20 },
-        { x: 430, y: 330, w: 140, h: 20 }
-      ];
-      const guards = [
-        { x: 360, y: 175, dir: 1, speed: 65, angle: 0 },
-        { x: 540, y: 280, dir: -1, speed: 55, angle: Math.PI }
-      ];
-      const objectiveNode = { x: 600, y: 410, r: 22 };
-      const rainDrops = Array.from({ length: 90 }, () => ({
-        x: Math.random() * 1200, y: Math.random() * 900, l: 10 + Math.random() * 14, s: 280 + Math.random() * 220
-      }));
-
-      function loadAutoSave() {
-        try {
-          const raw = localStorage.getItem("fox_river_auto_v2");
-          return raw ? JSON.parse(raw) : null;
-        } catch { return null; }
-      }
       function saveAuto() {
-        try { localStorage.setItem("fox_river_auto_v2", JSON.stringify(state)); } catch {}
+        try { localStorage.setItem("fox_river_cin_v2", JSON.stringify(state)); } catch {}
       }
-
-      function playTone(freq, dur = 0.08, type = "sine") {
-        if (!audioEnabled) return;
+      function beep(freq = 480, dur = 0.08) {
+        if (!audioOn) return;
         try {
-          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = type; osc.frequency.value = freq;
-          gain.gain.value = 0.04;
-          osc.connect(gain); gain.connect(audioCtx.destination);
-          osc.start(); osc.stop(audioCtx.currentTime + dur);
+          if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+          const o = actx.createOscillator(), g = actx.createGain();
+          o.frequency.value = freq; g.gain.value = 0.035;
+          o.connect(g); g.connect(actx.destination);
+          o.start(); o.stop(actx.currentTime + dur);
         } catch {}
       }
 
-      const canvas = document.getElementById("gameCanvas");
-      const ctx = canvas.getContext("2d");
-      const mini = document.getElementById("minimapCanvas");
-      const mctx = mini.getContext("2d");
+      const bgEl = document.getElementById("sceneBg");
+      const tintEl = document.getElementById("moodTint");
 
-      function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.floor(window.innerWidth * dpr);
-        canvas.height = Math.floor(window.innerHeight * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-      window.addEventListener("resize", resize);
-      resize();
+      function renderScene() {
+        const sc = SCENES[state.chapter] || SCENES[0];
+        bgEl.style.backgroundImage = `url('${sc.img}'), ${sc.fallback}`;
+        tintEl.style.background = `radial-gradient(circle at 50% 42%, transparent 18%, rgba(0,0,0,0.78) 100%), linear-gradient(180deg, ${sc.tint}, rgba(0,0,0,0.35))`;
 
-      function currentChapter() {
-        return CHAPTERS[state.chapter] || CHAPTERS[0];
-      }
-
-      function syncHUD() {
-        const ch = currentChapter();
         const ps = state.player_state;
         ps.suspicion = Math.max(0, Math.min(100, ps.suspicion));
         ps.heat_stars = Math.max(1, Math.min(5, ps.heat_stars));
-        ps.health = Math.max(0, Math.min(100, ps.health));
 
         document.getElementById("heatStars").textContent = "★".repeat(ps.heat_stars) + "☆".repeat(5 - ps.heat_stars);
-        document.getElementById("chapterLabel").textContent = ch.name;
-        document.getElementById("healthVal").textContent = ps.health + "%";
-        document.getElementById("healthBar").style.width = ps.health + "%";
-        document.getElementById("suspicionVal").textContent = Math.round(ps.suspicion) + "%";
-        document.getElementById("suspicionBar").style.width = ps.suspicion + "%";
-        document.getElementById("missionCode").textContent = ch.code;
-        document.getElementById("objectiveText").textContent = ch.objective;
-        document.getElementById("checkpointLabel").textContent = state.checkpoint_id;
+        document.getElementById("chapterBadge").textContent = sc.title;
+        document.getElementById("suspBadge").textContent = `الشك: ${Math.round(ps.suspicion)}%`;
+        document.getElementById("subSpeaker").textContent = sc.speaker;
+        document.getElementById("subEn").textContent = `"${sc.en}"`;
+        document.getElementById("subAr").textContent = sc.ar;
 
-        const pill = document.getElementById("statePill");
-        if (ps.suspicion >= 75 || ps.heat_stars >= 4) {
-          pill.textContent = "COMPROMISED · مكشوف";
-          pill.style.background = "rgba(239,68,68,0.22)";
-          pill.style.color = "#fecaca";
-        } else if (ps.suspicion >= 40) {
-          pill.textContent = "SUSPECT · مراقب";
-          pill.style.background = "rgba(245,158,11,0.22)";
-          pill.style.color = "#fde68a";
-        } else {
-          pill.textContent = "STEALTH · آمن";
-          pill.style.background = "rgba(16,185,129,0.18)";
-          pill.style.color = "#6ee7b7";
-        }
-        document.getElementById("saveJsonPreview").textContent = JSON.stringify(state, null, 2);
-      }
-
-      function openModal(id) {
-        document.getElementById(id).classList.add("open");
-        if (id === "journalModal") renderJournal();
-        if (id === "savesModal") renderReplayBar();
-      }
-      function closeModal(id) {
-        document.getElementById(id).classList.remove("open");
-      }
-
-      function openDialogue() {
-        const ch = currentChapter();
-        document.getElementById("dlgTitle").textContent = `${ch.code} — ${ch.name}`;
-        document.getElementById("dlgSpeaker").textContent = ch.speaker;
-        document.getElementById("dlgQuote").textContent = `"${ch.quote}"`;
-        document.getElementById("dlgContext").textContent = ch.context;
-
-        const box = document.getElementById("dlgChoices");
-        box.innerHTML = "";
-        ch.choices.forEach((c, idx) => {
-          const btn = document.createElement("button");
-          btn.className = "choice-btn";
-          btn.innerHTML = `<strong>${c.label}</strong><span class="choice-en">${c.en}</span>`;
-          btn.onclick = () => {
-            playTone(520, 0.09, "triangle");
-            const ps = state.player_state;
+        const arena = document.getElementById("choiceArena");
+        arena.innerHTML = "";
+        sc.choices.forEach((c, idx) => {
+          const b = document.createElement("button");
+          b.className = "cin-choice";
+          b.innerHTML = `<span class="cin-tag">${c.tag}</span><span class="cin-en">${c.en}</span><span class="cin-ar">${c.ar}</span>`;
+          b.onclick = () => {
+            beep(560, 0.09);
             ps.suspicion += c.dSusp || 0;
             ps.heat_stars += c.dHeat || 0;
-            if (c.trust) {
-              for (const [k, v] of Object.entries(c.trust)) {
-                state.trust[k] = Math.max(0, Math.min(100, (state.trust[k] || 0) + v));
-              }
-            }
-            if (c.rep) {
-              for (const [k, v] of Object.entries(c.rep)) {
-                state.reputation[k] = Math.max(-100, Math.min(100, (state.reputation[k] || 0) + v));
-              }
-            }
-            if (c.clue && !state.investigation.clues_found.includes(c.clue)) {
-              state.investigation.clues_found.push(c.clue);
-            }
-            if (c.quest && !state.side_missions_completed.includes(c.quest)) {
-              state.side_missions_completed.push(c.quest);
-            }
-            state.decisions[`chapter_${ch.id}`] = idx;
-            state.checkpoint_id = ch.checkpoint;
-            state.investigation.main_case_progress = Math.min(100, Math.round(((ch.id + 1) / CHAPTERS.length) * 100));
+            if (c.trust) Object.entries(c.trust).forEach(([k, v]) => state.trust[k] = Math.max(0, Math.min(100, (state.trust[k] || 0) + v)));
+            if (c.rep) Object.entries(c.rep).forEach(([k, v]) => state.reputation[k] = Math.max(-100, Math.min(100, (state.reputation[k] || 0) + v)));
+            if (c.clue && !state.investigation.clues_found.includes(c.clue)) state.investigation.clues_found.push(c.clue);
+            if (c.quest && !state.side_missions_completed.includes(c.quest)) state.side_missions_completed.push(c.quest);
+            state.decisions[`ch_${sc.id}`] = idx;
+            state.chapter = c.replay ? 0 : Math.min(SCENES.length - 1, state.chapter + 1);
+            state.checkpoint_id = SCENES[state.chapter].checkpoint;
             saveAuto();
-            closeModal("dialogueModal");
-            syncHUD();
+            renderScene();
           };
-          box.appendChild(btn);
+          arena.appendChild(b);
         });
-        openModal("dialogueModal");
+
+        document.getElementById("jsonPreview").textContent = JSON.stringify(state, null, 2);
       }
 
-      function renderJournal() {
+      // Rain effect
+      const rc = document.getElementById("rainCanvas");
+      const rctx = rc.getContext("2d");
+      const drops = Array.from({ length: 85 }, () => ({ x: Math.random() * 1400, y: Math.random() * 900, l: 12 + Math.random() * 16, s: 5 + Math.random() * 5 }));
+      function resize() { rc.width = window.innerWidth; rc.height = window.innerHeight; }
+      window.addEventListener("resize", resize); resize();
+      function rainLoop() {
+        rctx.clearRect(0, 0, rc.width, rc.height);
+        const density = (SCENES[state.chapter] || SCENES[0]).rain;
+        rctx.strokeStyle = `rgba(186,230,253,${0.26 * density})`;
+        rctx.lineWidth = 1;
+        drops.forEach((d) => {
+          d.y += d.s * (0.6 + density);
+          d.x -= 1.2;
+          if (d.y > rc.height) { d.y = -20; d.x = Math.random() * (rc.width + 120); }
+          rctx.beginPath(); rctx.moveTo(d.x, d.y); rctx.lineTo(d.x - 3, d.y + d.l); rctx.stroke();
+        });
+        requestAnimationFrame(rainLoop);
+      }
+      rainLoop();
+
+      // Controls & Modals
+      function toggleBP() {
+        blueprint = !blueprint;
+        bgEl.classList.toggle("blueprint", blueprint);
+        document.getElementById("blueprintGrid").classList.toggle("on", blueprint);
+        document.getElementById("btnBlueprint").classList.toggle("active", blueprint);
+        beep(blueprint ? 760 : 420, 0.08);
+      }
+      document.getElementById("btnBlueprint").onclick = toggleBP;
+      window.addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "b") toggleBP(); });
+
+      document.getElementById("btnAudio").onclick = (e) => {
+        audioOn = !audioOn;
+        e.target.classList.toggle("active", audioOn);
+        if (audioOn) beep(520, 0.1);
+      };
+
+      document.getElementById("btnJournal").onclick = () => {
         const rg = document.getElementById("relationsGrid");
         rg.innerHTML = "";
-        Object.entries(state.trust).forEach(([name, val]) => {
+        Object.entries(state.trust).forEach(([k, v]) => {
           const d = document.createElement("div");
-          d.className = "stat-card";
-          d.innerHTML = `<strong>Trust · ${name}</strong><span>${val} / 100</span>`;
+          d.className = "card";
+          d.innerHTML = `<strong>Trust · ${k}</strong><div style="color:var(--amber);">${v} / 100</div>`;
           rg.appendChild(d);
         });
-        const rep = state.reputation;
-        const cl = document.getElementById("cluesList");
-        cl.innerHTML = `
-          <div>Reputation: Guards (${rep.guards}) · Syndicate (${rep.syndicate}) · Medical (${rep.medical})</div>
-          <div>Clues: ${state.investigation.clues_found.join(", ") || "لا توجد أدلة بعد"}</div>
-          <div>Side Quests: ${state.side_missions_completed.join(", ") || "لم تُنجز بعد"}</div>
-        `;
-      }
+        const r = state.reputation;
+        document.getElementById("cluesBox").innerHTML =
+          `<div><strong>Reputation:</strong> Guards (${r.guards}) · Syndicate (${r.syndicate}) · Medical (${r.medical})</div>` +
+          `<div><strong>Clues:</strong> ${state.investigation.clues_found.join(", ") || "لا توجد أدلة بعد"}</div>` +
+          `<div><strong>Side Quests:</strong> ${state.side_missions_completed.join(", ") || "لا توجد مهام مكتملة بعد"}</div>`;
+        document.getElementById("journalModal").classList.add("open");
+      };
 
-      function renderReplayBar() {
-        const bar = document.getElementById("chapterReplayBar");
-        bar.innerHTML = "";
-        CHAPTERS.forEach((ch) => {
+      document.getElementById("btnSaves").onclick = () => {
+        const cj = document.getElementById("chapterJump");
+        cj.innerHTML = "";
+        SCENES.forEach((sc) => {
           const b = document.createElement("button");
-          b.className = "btn" + (state.chapter === ch.id ? " active" : "");
-          b.textContent = `Replay Ch.${ch.id}`;
+          b.className = "btn" + (state.chapter === sc.id ? " active" : "");
+          b.textContent = `الفصل ${sc.id}`;
           b.onclick = () => {
-            state.chapter = ch.id;
-            state.checkpoint_id = ch.checkpoint;
-            state.player_state.suspicion = 15;
-            state.player_state.x = 260; state.player_state.y = 320;
-            saveAuto(); syncHUD(); closeModal("savesModal");
+            state.chapter = sc.id;
+            state.checkpoint_id = sc.checkpoint;
+            saveAuto(); renderScene();
+            document.getElementById("savesModal").classList.remove("open");
           };
-          bar.appendChild(b);
+          cj.appendChild(b);
         });
-      }
-
-      function triggerFail(reason) {
-        playTone(170, 0.3, "sawtooth");
-        document.getElementById("failReason").textContent = reason;
-        openModal("failModal");
-      }
-
-      function collidesWall(nx, ny, r = 14) {
-        return walls.some(w => nx + r > w.x && nx - r < w.x + w.w && ny + r > w.y && ny - r < w.y + w.h);
-      }
-
-      let lastTime = performance.now();
-      function loop(now) {
-        const dt = Math.min((now - lastTime) / 1000, 0.05);
-        lastTime = now;
-
-        const ps = state.player_state;
-        const speed = (keys.sprint ? 210 : 125) * dt;
-        let dx = 0, dy = 0;
-        if (keys.up) dy -= 1;
-        if (keys.down) dy += 1;
-        if (keys.left) dx -= 1;
-        if (keys.right) dx += 1;
-
-        if (dx || dy) {
-          const len = Math.hypot(dx, dy);
-          dx /= len; dy /= len;
-          ps.angle = Math.atan2(dy, dx);
-          const nx = ps.x + dx * speed;
-          const ny = ps.y + dy * speed;
-          if (!collidesWall(nx, ps.y)) ps.x = nx;
-          if (!collidesWall(ps.x, ny)) ps.y = ny;
-          if (keys.sprint) ps.suspicion = Math.min(100, ps.suspicion + dt * 4.5);
-        } else {
-          ps.suspicion = Math.max(0, ps.suspicion - dt * 2.2);
-        }
-
-        // Guard patrol + detection
-        guards.forEach((g) => {
-          g.x += g.dir * g.speed * dt;
-          if (g.x < 180 || g.x > 610) g.dir *= -1;
-          g.angle = g.dir > 0 ? 0 : Math.PI;
-          const dist = Math.hypot(ps.x - g.x, ps.y - g.y);
-          if (dist < 75 && !blueprintMode) {
-            ps.suspicion = Math.min(100, ps.suspicion + dt * 32);
-            if (ps.suspicion >= 100 && !document.getElementById("failModal").classList.contains("open")) {
-              triggerFail("تم رصدك في نطاق دورية الحراس. أعد من آخر Checkpoint أو راجع مستوى الشك.");
-            }
-          }
-        });
-
-        // Reach objective node -> advance chapter
-        if (Math.hypot(ps.x - objectiveNode.x, ps.y - objectiveNode.y) < objectiveNode.r + 14) {
-          if (state.chapter < CHAPTERS.length - 1) {
-            state.chapter += 1;
-            state.checkpoint_id = CHAPTERS[state.chapter].checkpoint;
-            ps.x = 220; ps.y = 360;
-            playTone(660, 0.14, "sine");
-            saveAuto(); syncHUD();
-          }
-        }
-
-        drawScene(now / 1000);
-        drawMinimap();
-        syncHUD();
-        requestAnimationFrame(loop);
-      }
-
-      function drawScene(t) {
-        const w = window.innerWidth, h = window.innerHeight;
-        const ch = currentChapter();
-        ctx.clearRect(0, 0, w, h);
-
-        // Narrative lighting background
-        const grad = ctx.createRadialGradient(w * 0.5, h * 0.4, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
-        const pulse = ch.id === 4 ? (0.5 + 0.5 * Math.sin(t * 7)) : 1;
-        grad.addColorStop(0, ch.light + (ch.id === 4 ? "66" : "33"));
-        grad.addColorStop(1, "#05080f");
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
-
-        // Camera centered on Michael (over-the-shoulder feel)
-        const ps = state.player_state;
-        const camX = w * 0.5 - ps.x;
-        const camY = h * 0.52 - ps.y;
-
-        ctx.save();
-        ctx.translate(camX, camY);
-
-        // Floor
-        ctx.fillStyle = blueprintMode ? "#061b2e" : "#111827";
-        ctx.fillRect(110, 110, 580, 390);
-
-        // Blueprint overlay grid
-        if (blueprintMode) {
-          ctx.strokeStyle = "rgba(56,189,248,0.22)";
-          ctx.lineWidth = 1;
-          for (let gx = 110; gx <= 690; gx += 28) {
-            ctx.beginPath(); ctx.moveTo(gx, 110); ctx.lineTo(gx, 500); ctx.stroke();
-          }
-          for (let gy = 110; gy <= 500; gy += 28) {
-            ctx.beginPath(); ctx.moveTo(110, gy); ctx.lineTo(690, gy); ctx.stroke();
-          }
-        }
-
-        // Walls
-        walls.forEach((wl) => {
-          ctx.fillStyle = blueprintMode ? "rgba(56,189,248,0.45)" : "#283548";
-          ctx.fillRect(wl.x, wl.y, wl.w, wl.h);
-          ctx.strokeStyle = blueprintMode ? "#7dd3fc" : "rgba(255,255,255,0.12)";
-          ctx.strokeRect(wl.x, wl.y, wl.w, wl.h);
-        });
-
-        // Objective beacon
-        ctx.beginPath();
-        ctx.arc(objectiveNode.x, objectiveNode.y, objectiveNode.r + Math.sin(t * 4) * 4, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(245,158,11,0.22)";
-        ctx.fill();
-        ctx.strokeStyle = "#f59e0b";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Guards + vision cones
-        guards.forEach((g) => {
-          ctx.save();
-          ctx.translate(g.x, g.y);
-          ctx.rotate(g.angle);
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.arc(0, 0, 95, -0.45, 0.45);
-          ctx.closePath();
-          ctx.fillStyle = pulse > 0.7 && ch.id === 4 ? "rgba(239,68,68,0.22)" : "rgba(245,158,11,0.14)";
-          ctx.fill();
-          ctx.fillStyle = "#ef4444";
-          ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
-        });
-
-        // Michael Scofield rig (shoulder silhouette + direction)
-        ctx.save();
-        ctx.translate(ps.x, ps.y);
-        ctx.rotate(ps.angle);
-        ctx.fillStyle = "rgba(56,189,248,0.25)";
-        ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#38bdf8";
-        ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#f8fafc";
-        ctx.fillRect(8, -4, 10, 8);
-        ctx.restore();
-
-        ctx.restore();
-
-        // Dynamic rain
-        ctx.strokeStyle = "rgba(186,230,253,0.22)";
-        ctx.lineWidth = 1;
-        rainDrops.forEach((d) => {
-          d.y += d.s * ch.rain * dtFallback();
-          d.x -= d.s * 0.18 * ch.rain * dtFallback();
-          if (d.y > h) { d.y = -20; d.x = Math.random() * (w + 200); }
-          ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 4, d.y + d.l); ctx.stroke();
-        });
-      }
-      function dtFallback() { return 0.016; }
-
-      function drawMinimap() {
-        const sx = 128 / 800, sy = 128 / 600;
-        mctx.clearRect(0, 0, 128, 128);
-        mctx.fillStyle = "#334155";
-        walls.forEach(w => mctx.fillRect(w.x * sx, w.y * sy, Math.max(2, w.w * sx), Math.max(2, w.h * sy)));
-        mctx.fillStyle = "#f59e0b";
-        mctx.beginPath(); mctx.arc(objectiveNode.x * sx, objectiveNode.y * sy, 4, 0, Math.PI * 2); mctx.fill();
-        mctx.fillStyle = "#ef4444";
-        guards.forEach(g => { mctx.beginPath(); mctx.arc(g.x * sx, g.y * sy, 3, 0, Math.PI * 2); mctx.fill(); });
-        const ps = state.player_state;
-        mctx.fillStyle = "#38bdf8";
-        mctx.beginPath(); mctx.arc(ps.x * sx, ps.y * sy, 4, 0, Math.PI * 2); mctx.fill();
-      }
-
-      // Controls binding
-      window.addEventListener("keydown", (e) => {
-        const k = e.key.toLowerCase();
-        if (k === "w" || e.key === "ArrowUp") keys.up = true;
-        if (k === "s" || e.key === "ArrowDown") keys.down = true;
-        if (k === "a" || e.key === "ArrowLeft") keys.left = true;
-        if (k === "d" || e.key === "ArrowRight") keys.right = true;
-        if (k === "shift") keys.sprint = true;
-        if (k === "b") toggleBlueprint();
-        if (k === "e") openDialogue();
-      });
-      window.addEventListener("keyup", (e) => {
-        const k = e.key.toLowerCase();
-        if (k === "w" || e.key === "ArrowUp") keys.up = false;
-        if (k === "s" || e.key === "ArrowDown") keys.down = false;
-        if (k === "a" || e.key === "ArrowLeft") keys.left = false;
-        if (k === "d" || e.key === "ArrowRight") keys.right = false;
-        if (k === "shift") keys.sprint = false;
-      });
-
-      document.querySelectorAll(".pad-btn[data-key]").forEach((btn) => {
-        const k = btn.dataset.key;
-        const down = () => { keys[k] = true; };
-        const up = () => { keys[k] = false; };
-        btn.addEventListener("pointerdown", down);
-        btn.addEventListener("pointerup", up);
-        btn.addEventListener("pointerleave", up);
-      });
-
-      const sprintBtn = document.getElementById("btnSprint");
-      sprintBtn.addEventListener("pointerdown", () => { keys.sprint = true; sprintBtn.classList.add("active"); });
-      sprintBtn.addEventListener("pointerup", () => { keys.sprint = false; sprintBtn.classList.remove("active"); });
-
-      function toggleBlueprint() {
-        blueprintMode = !blueprintMode;
-        document.getElementById("btnBlueprint").classList.toggle("active", blueprintMode);
-        playTone(blueprintMode ? 780 : 420, 0.08, "sine");
-      }
-
-      document.getElementById("btnBlueprint").onclick = toggleBlueprint;
-      document.getElementById("btnDialogue").onclick = openDialogue;
-      document.getElementById("btnNextBeat").onclick = openDialogue;
-      document.getElementById("btnInteract").onclick = openDialogue;
-      document.getElementById("btnJournal").onclick = () => openModal("journalModal");
-      document.getElementById("btnSaves").onclick = () => openModal("savesModal");
-      document.getElementById("btnAudio").onclick = (e) => {
-        audioEnabled = !audioEnabled;
-        e.target.classList.toggle("active", audioEnabled);
-        if (audioEnabled) playTone(540, 0.1, "sine");
+        document.getElementById("jsonPreview").textContent = JSON.stringify(state, null, 2);
+        document.getElementById("savesModal").classList.add("open");
       };
 
       document.querySelectorAll("[data-close]").forEach((b) => {
-        b.onclick = () => closeModal(b.dataset.close);
+        b.onclick = () => document.getElementById(b.dataset.close).classList.remove("open");
       });
-
       document.querySelectorAll("[data-slot]").forEach((b) => {
         b.onclick = () => {
-          const slot = b.dataset.slot;
-          const existing = localStorage.getItem("fox_river_slot_" + slot);
-          if (existing && b.dataset.mode === "load") {
-            state = JSON.parse(existing);
-            saveAuto(); syncHUD();
-          } else {
-            localStorage.setItem("fox_river_slot_" + slot, JSON.stringify(state));
-            b.textContent = `حفظ خانة ${slot} ✓`;
-            syncHUD();
-          }
+          localStorage.setItem("fox_river_cin_slot_" + b.dataset.slot, JSON.stringify(state));
+          b.textContent = `تم الحفظ في خانة ${b.dataset.slot} ✓`;
         };
       });
-
-      document.getElementById("btnLoadAuto").onclick = () => {
-        state = loadAutoSave() || defaultSave();
-        syncHUD(); closeModal("savesModal");
-      };
-      document.getElementById("btnResetGame").onclick = () => {
-        state = defaultSave(); saveAuto(); syncHUD(); closeModal("savesModal");
-      };
-      document.getElementById("btnReloadCP").onclick = () => {
-        state.player_state.suspicion = 15;
-        state.player_state.x = 260; state.player_state.y = 320;
-        closeModal("failModal"); syncHUD();
-      };
-      document.getElementById("btnLowerHeat").onclick = () => {
-        state.player_state.suspicion = 25;
-        state.player_state.heat_stars = 1;
-        closeModal("failModal"); syncHUD();
+      document.getElementById("btnReset").onclick = () => {
+        state = defaultState(); saveAuto(); renderScene();
+        document.getElementById("savesModal").classList.remove("open");
       };
 
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("sw.js").catch(() => {});
-      }
-
-      syncHUD();
-      requestAnimationFrame(loop);
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+      renderScene();
     })();
   </script>
 </body>
 </html>
+
