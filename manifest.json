@@ -1,0 +1,10 @@
+{
+  "name": "FOX RIVER: FILE OF REDEMPTION",
+  "short_name": "FoxRiver",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#070a10",
+  "theme_color": "#070a10",
+  "dir": "rtl",
+  "lang": "ar"
+}
